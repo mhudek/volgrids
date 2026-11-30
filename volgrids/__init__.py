@@ -15,11 +15,13 @@ from ._core.kernels.boolean import \
     KernelSphere, KernelCylinder
 from ._core.kernels.gaussian import \
     KernelGaussianUnivariateDist, KernelGaussianBivariateAngleDist
+from ._core.kernels.coulomb import KernelScreenedCoulomb
 
 from ._containers.sphere_info import SphereInfo
 from ._containers.box_info import BoxInfo
 from ._containers.params_gaussian import ParamsGaussian, \
     ParamsGaussianUnivariate, ParamsGaussianBivariate
+from ._containers.params_coulomb import ParamsScreenedCoulomb
 
 from ._data.known_configs import KNOWN_CONFIGS
 

@@ -30,6 +30,10 @@ class ConfigManager:
         self.smif_apbs:  bool = True
         self.smif_hphob: bool = True
         self.smif_hphil: bool = True
+        self.smif_pos:   bool = True
+        self.smif_neg:   bool = True
+        self.smif_charged_two_shells: bool = False
+        self.smif_screen: bool = True
         self.smif_use_hydrogens: bool = True
         self.smif_hb_only_nbase: bool = False
 
@@ -62,6 +66,28 @@ class ConfigManager:
 
         self.param_hphil_dist_mu:    float = 3.0
         self.param_hphil_dist_sigma: float = 0.15
+
+        self.param_pos_dist_mu:    float = 3.0
+        self.param_pos_dist_sigma: float = 0.3
+        self.param_pos_occ_n0:     float = 2.0
+        self.param_pos_occ_w:      float = 0.3
+        self.param_pos_dist2_mu:     float = 4.5
+        self.param_pos_dist2_sigma:  float = 0.5
+        self.param_pos_dist2_weight: float = 0.2
+
+        self.param_neg_dist_mu:    float = 3.0
+        self.param_neg_dist_sigma: float = 0.3
+        self.param_neg_occ_n0:     float = 2.0
+        self.param_neg_occ_w:      float = 0.3
+        self.param_neg_dist2_mu:     float = 4.5
+        self.param_neg_dist2_sigma:  float = 0.5
+        self.param_neg_dist2_weight: float = 0.2
+
+        self.param_screen_ionic_strength: float = 0.0
+        self.param_screen_temperature:    float = 298.15
+        self.param_screen_eps_solvent:    float = 78.4
+        self.param_screen_split_radius:   float = 10.0
+        self.param_screen_dist_min:       float = 1.0
 
         self.param_hba_angle_mu:    float = 129.9
         self.param_hba_dist_mu:     float = 2.93

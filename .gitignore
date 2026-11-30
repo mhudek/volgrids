@@ -13,3 +13,7 @@ volgrids/_backend/segmentation/main
 volgrids/_vendors/freyacli
 volgrids/_vendors/molsimple
 volgrids/_vendors/molutils
+
+example-rna+ligand/
+
+.claude/

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+- Added two new SMIF channels (enabled by default) to `smiffer`, based on formal charges:
+    - **pos** (cationic): toggled via `SMIF_POS`, parametrized via `PARAM_POS_DIST_MU` and `PARAM_POS_DIST_SIGMA`.
+    - **neg** (anionic): toggled via `SMIF_NEG`, parametrized via `PARAM_NEG_DIST_MU` and `PARAM_NEG_DIST_SIGMA`.
+    - The charged atoms (and the fraction of formal charge assigned to each) are read from the new `[CATIONIC]` and `[ANIONIC]` sections of the chemtables.
+    - For RNA, besides the phosphate oxygens, the electronegative base and sugar sites (N7, N3, N1, carbonyl O, O2') contribute to **neg** and the amino/imino nitrogens contribute to **pos**, weighted by AMBER RNA.OL3 partial charges rescaled so that phosphate O = 0.5, times a point-dipole correction factor (0.3 for **neg**, 0.5 for **pos**).
+    - Both use the short occupancy trimming distance (`TRIM_OCC_DIST_SHORT`).
+    - The summed shells are turned into a Langmuir occupancy, so that only regions where several charged groups converge get high values (hotspots). Parametrized via `PARAM_POS_OCC_N0`/`PARAM_NEG_OCC_N0` (number of converging groups at half occupancy) and `PARAM_POS_OCC_W`/`PARAM_NEG_OCC_W` (softness).
+    - Optional second (water-mediated contact) shell, toggled via `SMIF_CHARGED_TWO_SHELLS` (off by default), parametrized via `PARAM_POS_DIST2_MU`/`SIGMA`/`WEIGHT` and `PARAM_NEG_DIST2_MU`/`SIGMA`/`WEIGHT`.
+
+
 ## [1.1.2] - 2026-11-20
 - Fixed issue for hydrogen bond SMIFs where many residues were sometimes being ignored.
 - Updated `freyacli` and `molutils` vendors.

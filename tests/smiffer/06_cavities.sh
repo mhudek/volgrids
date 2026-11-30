@@ -16,9 +16,9 @@ mkdir -p $fout_benchmark $fout_pocketsphere $fout_options
 conf_cavities() { # trim_occ, trim_cav, save_trim, save_cav, threshold
     echo "OUT_FORMAT=CMAP TRIM_OCCUPANCY=$1 TRIM_CAVITIES=$2 TRIM_SAVE=$3 CAV_SAVE=$4 CAV_THRESHOLD=$5"
 }
-conf_no_smifs="OUT_FORMAT=CMAP SMIF_STK=False SMIF_HBA=False SMIF_HBD=False SMIF_HPHOB=False SMIF_HPHIL=False SMIF_APBS=False"
-conf_just_stak="OUT_FORMAT=CMAP SMIF_STK=True SMIF_HBA=False SMIF_HBD=False SMIF_HPHOB=False SMIF_HPHIL=False SMIF_APBS=False"
-conf_simple_smifs="OUT_FORMAT=CMAP SMIF_STK=True SMIF_HBA=True SMIF_HBD=True SMIF_HPHOB=False SMIF_HPHIL=False SMIF_APBS=False"
+conf_no_smifs="OUT_FORMAT=CMAP SMIF_STK=False SMIF_HBA=False SMIF_HBD=False SMIF_HPHOB=False SMIF_HPHIL=False SMIF_POS=False SMIF_NEG=False SMIF_APBS=False"
+conf_just_stak="OUT_FORMAT=CMAP SMIF_STK=True SMIF_HBA=False SMIF_HBD=False SMIF_HPHOB=False SMIF_HPHIL=False SMIF_POS=False SMIF_NEG=False SMIF_APBS=False"
+conf_simple_smifs="OUT_FORMAT=CMAP SMIF_STK=True SMIF_HBA=True SMIF_HBD=True SMIF_HPHOB=False SMIF_HPHIL=False SMIF_POS=False SMIF_NEG=False SMIF_APBS=False"
 
 
 ############################# BENCHMARK SYSTEMS

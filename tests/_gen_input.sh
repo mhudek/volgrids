@@ -38,7 +38,7 @@ mkdir -p $fc $fp $fu $ff $fop
 rm -f $fc/**/* $fp/* $fu/* $ff/*.cmap $fop/*.cmap
 
 conf_no_apbs="OUT_FORMAT=MRC SMIF_STK=True SMIF_HBA=True SMIF_HBD=True SMIF_HPHOB=True SMIF_HPHIL=True SMIF_STK=True SMIF_APBS=False TRIM_SAVE=False"
-conf_just_stacking="SMIF_STK=True SMIF_HBA=False SMIF_HBD=False SMIF_HPHOB=False SMIF_HPHIL=False SMIF_APBS=False TRIM_SAVE=False"
+conf_just_stacking="SMIF_STK=True SMIF_HBA=False SMIF_HBD=False SMIF_HPHOB=False SMIF_HPHIL=False SMIF_POS=False SMIF_NEG=False SMIF_APBS=False TRIM_SAVE=False"
 conf_dx="$conf_just_stacking OUT_FORMAT=DX"
 conf_mrc="$conf_just_stacking OUT_FORMAT=MRC"
 conf_ccp4="$conf_just_stacking OUT_FORMAT=CCP4"

@@ -12,7 +12,7 @@ fpdb_clean="testdata/smiffer/pdb_clean"
 fout="testdata/smiffer/whole-hbond_details"
 mkdir -p $fout
 
-conf_just_hbond="OUT_FORMAT=CMAP SMIF_STK=false SMIF_HBA=true SMIF_HBD=true SMIF_HPHOB=false SMIF_HPHIL=false SMIF_APBS=false"
+conf_just_hbond="OUT_FORMAT=CMAP SMIF_STK=false SMIF_HBA=true SMIF_HBD=true SMIF_HPHOB=false SMIF_HPHIL=false SMIF_POS=false SMIF_NEG=false SMIF_APBS=false"
 
 names=(1akx 1i9v 2esj 4f8u 5bjo 5kx9 6tf3 7oax0 8eyv)
 for name in "${names[@]}"; do

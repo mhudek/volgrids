@@ -100,6 +100,19 @@ class AppSmiffer(vg.AppSubcommand):
             cov_10 = vg.CFG.param_stk_cov10, cov_11 = vg.CFG.param_stk_cov11,
         )
 
+        smf.PARAMS_POS = vg.ParamsGaussianUnivariate(
+            mu = vg.CFG.param_pos_dist_mu, sigma = vg.CFG.param_pos_dist_sigma,
+        )
+        smf.PARAMS_NEG = vg.ParamsGaussianUnivariate(
+            mu = vg.CFG.param_neg_dist_mu, sigma = vg.CFG.param_neg_dist_sigma,
+        )
+        smf.PARAMS_SCREEN = vg.ParamsScreenedCoulomb(
+            ionic_strength = vg.CFG.param_screen_ionic_strength,
+            temperature = vg.CFG.param_screen_temperature,
+            eps_solvent = vg.CFG.param_screen_eps_solvent,
+            dist_min = vg.CFG.param_screen_dist_min,
+        )
+
         ### square root of the DIST contribution to smf.COV_STACKING,
         smf.SIGMA_DIST_STACKING = np.sqrt(vg.CFG.param_stk_cov11)
 
@@ -164,6 +177,12 @@ class AppSmiffer(vg.AppSubcommand):
                 path_out, key_out = self.paths_out["apbs"], self.keys_out["apbs"]
                 smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
 
+            if vg.CFG.smif_screen:
+                smf.SmifScreen(mm).populate_grid(self.grid_smif)
+                self.trimmer.trim(self.grid_smif, "large")
+                path_out, key_out = self.paths_out["screen"], self.keys_out["screen"]
+                smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
+
 
         def run_with_trim_mid():
             if vg.CFG.smif_hphob:
@@ -205,6 +224,18 @@ class AppSmiffer(vg.AppSubcommand):
                 smf.SmifHydrophilic(mm).populate_grid(self.grid_smif)
                 self.trimmer.trim(self.grid_smif, "small")
                 path_out, key_out = self.paths_out["hphil"], self.keys_out["hphil"]
+                smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
+
+            if vg.CFG.smif_pos:
+                smf.SmifCationic(mm).populate_grid(self.grid_smif)
+                self.trimmer.trim(self.grid_smif, "small")
+                path_out, key_out = self.paths_out["pos"], self.keys_out["pos"]
+                smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
+
+            if vg.CFG.smif_neg:
+                smf.SmifAnionic(mm).populate_grid(self.grid_smif)
+                self.trimmer.trim(self.grid_smif, "small")
+                path_out, key_out = self.paths_out["neg"], self.keys_out["neg"]
                 smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
 
 
@@ -255,6 +286,9 @@ class AppSmiffer(vg.AppSubcommand):
         if vg.CFG.trim_save:  paths["trim"],  keys["trim"]  = _path_key_out("trim") # old extension: trimming
         if vg.CFG.smif_hphob: paths["hphob"], keys["hphob"] = _path_key_out("hphob") # old extension: hydrophobic
         if vg.CFG.smif_hphil: paths["hphil"], keys["hphil"] = _path_key_out("hphil") # old extension: hydrophilic
+        if vg.CFG.smif_pos:   paths["pos"],   keys["pos"]   = _path_key_out("pos")
+        if vg.CFG.smif_neg:   paths["neg"],   keys["neg"]   = _path_key_out("neg")
+        if vg.CFG.smif_screen: paths["screen"], keys["screen"] = _path_key_out("screen")
         return paths, keys
 
 

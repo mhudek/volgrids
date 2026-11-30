@@ -184,7 +184,7 @@ volgrids smiffer testdata/smiffer/traj/7vki.pdb -t testdata/smiffer/traj/7vki.xt
 ```bash
 python3 volgrids smiffer 1akx.pdb \
     -i "$(python3 volgrids smutils res_nobp 1akx.pdb)" \
-    -c SMIF_STK=false SMIF_HPHOB=false SMIF_HPHIL=false \
+    -c SMIF_STK=false SMIF_HPHOB=false SMIF_HPHIL=false SMIF_POS=false SMIF_NEG=false \
         SMIF_HBA=true SMIF_HBD=true SMIF_HB_ONLY_NBASE=true
 ```
 

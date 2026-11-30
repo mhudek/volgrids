@@ -58,7 +58,7 @@ class Trimmer:
     # --------------------------------------------------------------------------
     @classmethod
     def should_do_trim_small(cls) -> bool:
-        return vg.CFG.smif_hphil
+        return any((vg.CFG.smif_hphil, vg.CFG.smif_pos, vg.CFG.smif_neg))
 
 
     # --------------------------------------------------------------------------
@@ -73,7 +73,7 @@ class Trimmer:
     # --------------------------------------------------------------------------
     @classmethod
     def should_do_trim_large(cls) -> bool:
-        return vg.CFG.smif_apbs
+        return any((vg.CFG.smif_apbs, vg.CFG.smif_screen))
 
 
     # --------------------------------------------------------------------------

@@ -13,6 +13,8 @@ class ParserChemTable:
         self.names_hbd: dict[str, list[smf._smifs_core.Triplet]] = {}
 
         self._atoms_hphob: dict[str, dict[str, float]] = {}
+        self._atoms_pos:   dict[str, dict[str, float]] = {}
+        self._atoms_neg:   dict[str, dict[str, float]] = {}
         self._parse_table(path_table)
 
 
@@ -24,15 +26,32 @@ class ParserChemTable:
 
 
     # --------------------------------------------------------------------------
+    def get_atom_pos(self, atom: ms.Particle) -> float | None:
+        dict_resid = self._atoms_pos.get(atom.resname)
+        if dict_resid is None: return None
+        return dict_resid.get(atom.name)
+
+
+    # --------------------------------------------------------------------------
+    def get_atom_neg(self, atom: ms.Particle) -> float | None:
+        dict_resid = self._atoms_neg.get(atom.resname)
+        if dict_resid is None: return None
+        return dict_resid.get(atom.name)
+
+
+    # --------------------------------------------------------------------------
     def parse_atoms_hphobicity(self, data_ini: vg.ParserIni) -> None:
-        for resname, str_groups in data_ini.iter_splitted_lines("HYDROPHOBICITY", sep = ':'):
-            self._atoms_hphob[resname] = {}
-            for group in str_groups.split():
-                str_atoms, value = group.split('=')
-                value = float(value)
-                self._atoms_hphob[resname].update(**{
-                    atom.strip() : value for atom in str_atoms.split(',')
-                })
+        self._parse_atom_values(data_ini, "HYDROPHOBICITY", self._atoms_hphob)
+
+
+    # --------------------------------------------------------------------------
+    def parse_atoms_cationic(self, data_ini: vg.ParserIni) -> None:
+        self._parse_atom_values(data_ini, "CATIONIC", self._atoms_pos)
+
+
+    # --------------------------------------------------------------------------
+    def parse_atoms_anionic(self, data_ini: vg.ParserIni) -> None:
+        self._parse_atom_values(data_ini, "ANIONIC", self._atoms_neg)
 
 
     # --------------------------------------------------------------------------
@@ -71,9 +90,25 @@ class ParserChemTable:
         self.resnames = lst_resnames[0].split()
 
         self.parse_atoms_hphobicity (parser)
+        self.parse_atoms_cationic   (parser)
+        self.parse_atoms_anionic    (parser)
         self.parse_names_stacking   (parser)
         self.parse_names_hbacceptors(parser)
         self.parse_names_hbdonors   (parser)
+
+
+    # --------------------------------------------------------------------------
+    @staticmethod
+    def _parse_atom_values(data_ini: vg.ParserIni, section: str, out: dict[str, dict[str, float]]) -> None:
+        """Parse lines with format `RES: atom1,atom2=value atom3=value ...` into `out[resname][atom_name] = value`."""
+        for resname, str_groups in data_ini.iter_splitted_lines(section, sep = ':'):
+            out[resname] = {}
+            for group in str_groups.split():
+                str_atoms, value = group.split('=')
+                value = float(value)
+                out[resname].update(**{
+                    atom.strip() : value for atom in str_atoms.split(',')
+                })
 
 
     # --------------------------------------------------------------------------

@@ -11,6 +11,9 @@ from ._smifs.hbdonors import SmifHBDonors
 from ._smifs.hydrophilic import SmifHydrophilic
 from ._smifs.hydrophobic import SmifHydrophobic
 from ._smifs.stacking import SmifStacking
+from ._smifs.cationic import SmifCationic
+from ._smifs.anionic import SmifAnionic
+from ._smifs.screen import SmifScreen
 
 from ._parsers.resname_standard import ResnameStandard
 from ._parsers.parser_chem_table import ParserChemTable
@@ -41,6 +44,9 @@ PARAMS_HBD_FIXED: _vg.ParamsGaussianBivariate
 PARAMS_HPHOB:     _vg.ParamsGaussianUnivariate
 PARAMS_HPHIL:     _vg.ParamsGaussianUnivariate
 PARAMS_STK:       _vg.ParamsGaussianBivariate
+PARAMS_POS:       _vg.ParamsGaussianUnivariate
+PARAMS_NEG:       _vg.ParamsGaussianUnivariate
+PARAMS_SCREEN:    _vg.ParamsScreenedCoulomb
 SIGMA_DIST_STACKING: float
 
 APBS_ELAPSED_TIME: float = 0.0
