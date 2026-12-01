@@ -34,6 +34,8 @@ class ConfigManager:
         self.smif_neg:   bool = True
         self.smif_charged_two_shells: bool = False
         self.smif_screen: bool = True
+        self.smif_mg: bool = False
+        self.mg_resnames: str = "MG"
         self.smif_use_hydrogens: bool = True
         self.smif_hb_only_nbase: bool = False
 
@@ -88,6 +90,13 @@ class ConfigManager:
         self.param_screen_eps_solvent:    float = 78.4
         self.param_screen_split_radius:   float = 10.0
         self.param_screen_dist_min:       float = 1.0
+
+        self.param_mg_inner_dist:     float = 3.0
+        self.param_mg_inner_width:    float = 0.15
+        self.param_mg_neutralise:     float = 1.0
+        self.param_mg_pos_dist_mu:    float = 4.2
+        self.param_mg_pos_dist_sigma: float = 0.5
+        self.param_mg_pos_charge:     float = 2.0
 
         self.param_hba_angle_mu:    float = 129.9
         self.param_hba_dist_mu:     float = 2.93

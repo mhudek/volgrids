@@ -20,6 +20,7 @@ class MoleculeManager:
         self.atoms_all: ms.ParticleGroup # all atoms in the molecular system, without any filtering (e.g. selection query, sphere, etc.)
         self.atoms_filter_trim: ms.ParticleGroup # atoms from the requested resname (from the chemtable) and with no hydrogens, to be used by Trimmer
         self.atoms_filter_smif: ms.ParticleGroup # same as `atoms_filter_trim` but further filtered to only include atoms part of the optional explicit filtering of custom residues (from the CLI)
+        self.atoms_mg: ms.ParticleGroup # Mg2+ ions (resnames from MG_RESNAMES, empty unless SMIF_MG); not used for trimming, the box or the other SMIFs, only by pos/neg
 
         self.frame    : int  # current frame number
         self.nframes  : int  # total number of frames in the trajectory (1 if no trajectory is used)
@@ -51,6 +52,7 @@ class MoleculeManager:
             u = vg.Utils.create_mda_universe_quiet(path_struct)
             self.atoms_all = ms.ParticleGroup([])
             self.atoms_all.set_positions(u.coord.positions)
+            self.atoms_mg = ms.ParticleGroup([]) # no resnames available for these formats
 
         self.frame = 0
         if self.do_traj:
@@ -99,6 +101,12 @@ class MoleculeManager:
         self.atoms_filter_trim = self.atoms_all\
             .select_resname(*self.chemtable.resnames)\
             .select_non_hydrogens()
+
+
+        ###### PART 2b: initialize self.atoms_mg (a view of atoms_all, so its positions follow the trajectory frames)
+        ### empty unless SMIF_MG is enabled, which disables all the Mg handling downstream
+        self.atoms_mg = self.atoms_all.select_resname(*str(vg.CFG.mg_resnames).split()) \
+            if vg.CFG.smif_mg else ms.ParticleGroup([])
 
 
         ###### PART 3: initialize self.atoms_filter_smif
