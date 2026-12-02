@@ -18,3 +18,6 @@ class SmifAnionic(SmifCharged):
 
     def get_occupancy_params(self):
         return vg.CFG.param_neg_occ_n0, vg.CFG.param_neg_occ_w
+
+    def get_excess_params(self) -> tuple[float, float]:
+        return vg.CFG.param_neg_excess_sbg, vg.CFG.param_neg_excess_delta

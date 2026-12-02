@@ -18,3 +18,6 @@ class SmifCationic(SmifCharged):
 
     def get_occupancy_params(self):
         return vg.CFG.param_pos_occ_n0, vg.CFG.param_pos_occ_w
+   
+    def get_excess_params(self):
+        return vg.CFG.param_pos_excess_sbg, vg.CFG.param_pos_excess_delta

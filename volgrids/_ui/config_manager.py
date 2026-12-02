@@ -134,6 +134,12 @@ class ConfigManager:
 
         self.debug_chemtable_ligand: bool = False
 
+        self.smif_charged_output: str = "EXCESS"
+        self.param_neg_excess_sbg: float = 2.2
+        self.param_neg_excess_delta: float = 1.0
+        self.param_pos_excess_sbg: float = 2.2
+        self.param_pos_excess_delta: float = 1.0
+
 
     # --------------------------------------------------------------------------
     def update_configs_from_ini(self, ini: vg.ParserIni) -> None:
