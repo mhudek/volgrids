@@ -17,6 +17,14 @@ class ResnameStandard:
         "LEU": "LEU", "LYS": "LYS", "MET": "MET", "PHE": "PHE", "PRO": "PRO",
         "SER": "SER", "THR": "THR", "TRP": "TRP", "TYR": "TYR", "VAL": "VAL",
     }
+    ### AMBER protonation-state names (e.g. written by pdb4amber). For every channel they are read as the
+    ### standard residue; the original name is remembered (`get_protonation_states`) only to pick the charge
+    PROTONATION_STATES = {
+        "HID": "HIS", "HIE": "HIS", "HIP": "HIS", # His: neutral (H on ND1), neutral (H on NE2), +1
+        "ASH": "ASP", "GLH": "GLU", "LYN": "LYS", # neutral Asp, Glu, Lys
+        "CYX": "CYS", "CYM": "CYS",               # Cys: disulfide (neutral), thiolate (-1)
+    }
+    ALIASES_PROT = ALIASES_PROT | PROTONATION_STATES
 
     # --------------------------------------------------------------------------
     @classmethod
@@ -24,6 +32,19 @@ class ResnameStandard:
         atoms.set_resnames([
             cls.standardize_resname(resname) for resname in atoms.get_resnames()
         ])
+
+    # --------------------------------------------------------------------------
+    @classmethod
+    def get_protonation_states(cls, atoms: ms.ParticleGroup) -> dict[tuple[str, int, str], str]:
+        """
+        Original protonation-state residue names (e.g. 'HIP'), keyed by (chainid, resid, inscode).
+        Must be called before `standardize_particle_group`, which renames them to the standard residue.
+        """
+        return {
+            (atom.chainid, atom.resid, atom.inscode): atom.resname
+            for atom in atoms if atom.resname in cls.PROTONATION_STATES
+        }
+
 
     # --------------------------------------------------------------------------
     @classmethod

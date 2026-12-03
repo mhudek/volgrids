@@ -23,9 +23,9 @@ class SmifScreen(smf.Smif):
 
     # --------------------------------------------------------------------------
     def get_atom_charge(self, atom: ms.Particle) -> float | None:
-        pos = self.mm.chemtable.get_atom_pos(atom)
+        pos = self.mm.get_charge_pos(atom)
         if pos: return pos
-        neg = self.mm.chemtable.get_atom_neg(atom)
+        neg = self.mm.get_charge_neg(atom)
         if neg: return -neg
         return None
 

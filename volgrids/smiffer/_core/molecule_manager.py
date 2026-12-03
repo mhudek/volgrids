@@ -20,6 +20,9 @@ class MoleculeManager:
         self.atoms_all: ms.ParticleGroup # all atoms in the molecular system, without any filtering (e.g. selection query, sphere, etc.)
         self.atoms_filter_trim: ms.ParticleGroup # atoms from the requested resname (from the chemtable) and with no hydrogens, to be used by Trimmer
         self.atoms_filter_smif: ms.ParticleGroup # same as `atoms_filter_trim` but further filtered to only include atoms part of the optional explicit filtering of custom residues (from the CLI)
+        self.protonation_states: dict[tuple[str, int, str], str] # original protonation-state resnames (e.g. HIP) by (chainid, resid, inscode); those residues are standardized (HIP -> HIS)
+        self.termini_pos: dict[tuple[str, int, str, str], float] # formal charges of protein chain termini by (chainid, resid, inscode, atom name): N-terminal N (+1)
+        self.termini_neg: dict[tuple[str, int, str, str], float] # same, C-terminal carboxylate oxygens (-1 in total); both empty unless SMIF_CHARGED_TERMINI
         self.atoms_mg: ms.ParticleGroup # Mg2+ ions (resnames from MG_RESNAMES, empty unless SMIF_MG); not used for trimming, the box or the other SMIFs, only by pos/neg
 
         self.frame    : int  # current frame number
@@ -53,6 +56,8 @@ class MoleculeManager:
             self.atoms_all = ms.ParticleGroup([])
             self.atoms_all.set_positions(u.coord.positions)
             self.atoms_mg = ms.ParticleGroup([]) # no resnames available for these formats
+            self.protonation_states = {}
+            self.termini_pos, self.termini_neg = {}, {}
 
         self.frame = 0
         if self.do_traj:
@@ -85,7 +90,6 @@ class MoleculeManager:
             f"'{path_struct}' contains {len(system.models)} models. volgrids will consider just the first model."
         )
         self.atoms_all = system.particles.select_first_altloc()
-        smf.ResnameStandard.standardize_particle_group(self.atoms_all)
 
 
         ###### PART 1: re-assign chain information if needed (e.g. when reloading atoms from a PQR file that has no chain information)
@@ -95,6 +99,17 @@ class MoleculeManager:
                 chains[i] for i,residue in enumerate(residues) for _ in residue
             ]
             self.atoms_all.set_chainids(chains_per_atom)
+
+
+        ###### PART 1b: remember protonation-state names (e.g. HIP) for the charges, then standardize residue names (HIP -> HIS)
+        ### done after PART 1 so that the keys use the final chain IDs
+        self.protonation_states = smf.ResnameStandard.get_protonation_states(self.atoms_all)
+        smf.ResnameStandard.standardize_particle_group(self.atoms_all)
+
+
+        ###### PART 1c: formal charges of the protein chain termini (by chain ID), used by pos/neg/screen
+        self.termini_pos, self.termini_neg = self._find_termini_charges() \
+            if vg.CFG.smif_charged_termini else ({}, {})
 
 
         ###### PART 2: initialize self.atoms_filter_trim
@@ -153,6 +168,77 @@ class MoleculeManager:
             sphere = smf.SPHERES[self.frame]
             atoms = sphere.filter_particles(atoms, extra_dist)
         return atoms
+
+
+    # --------------------------------------------------------------------------
+    def get_charge_pos(self, atom: ms.Particle) -> float | None:
+        """Cationic weight of `atom`: chemtable (protonation-state row, e.g. HIP, if the residue has one) plus the N-terminal charge."""
+        weight = self.chemtable.get_atom_pos(atom, self.get_state_resname(atom))
+        return self._add_terminus(weight, self.termini_pos, atom)
+
+    def get_charge_neg(self, atom: ms.Particle) -> float | None:
+        """Anionic weight of `atom`: chemtable (protonation-state row, e.g. CYM, if the residue has one) plus the C-terminal charge."""
+        weight = self.chemtable.get_atom_neg(atom, self.get_state_resname(atom))
+        return self._add_terminus(weight, self.termini_neg, atom)
+
+    @staticmethod
+    def _add_terminus(weight: float | None, termini: dict, atom: ms.Particle) -> float | None:
+        extra = termini.get((atom.chainid, atom.resid, atom.inscode, atom.name))
+        if extra is None: return weight
+        return (weight or 0.0) + extra
+
+    def get_state_resname(self, atom: ms.Particle) -> str | None:
+        """Original protonation-state resname of the atom's residue (e.g. HIP), or None (then the standard resname is used).
+        Charges: a state without a row in a charge section is neutral there (e.g. HID, ASH).
+        H-bonds: a state without its own row falls back to the standard residue's row."""
+        return self.protonation_states.get((atom.chainid, atom.resid, atom.inscode))
+
+
+    # --------------------------------------------------------------------------
+    CAPS_N = ("ACE",)        # N-terminal caps: no NH3+ when one directly precedes the first protein residue
+    CAPS_C = ("NME", "NH2")  # C-terminal caps: no COO- when one directly follows the last protein residue
+    NAMES_CTERM_O = ("O", "OXT", "OT1", "OT2", "OC1", "OC2") # C-terminal carboxylate oxygens: PDB/AMBER, CHARMM, GROMACS
+
+    def _find_termini_charges(self) -> tuple[dict, dict]:
+        """
+        Formal charges of the protein chain termini, keyed by (chainid, resid, inscode, atom name):
+        - N-terminal N: +1 (`termini_pos`)
+        - C-terminal carboxylate oxygens: -1 in total (`termini_neg`), split equally over the ones present
+          (O/OXT, CHARMM OT1/OT2 or GROMACS OC1/OC2; all on O if the file has no second oxygen).
+          They form one group in `SmifCharged.GROUP_ATOM_NAMES`, so the terminus counts once.
+        ASSUMPTION: one protein chain per chain ID. The termini are the first and last protein residue of each
+        chain ID in file order (waters, ions and ligands are skipped); gaps inside a chain are not termini. Two chains
+        sharing a chain ID: with continuous numbering only the outer termini are found; with repeated numbering the
+        keys coincide, so the matching N/C-terminal atoms of every copy are charged. An adjacent cap (ACE before the first residue,
+        NME/NH2 after the last) cancels that terminus. Assigned once from the structure (fixed over a trajectory).
+        """
+        residues_per_chain: dict[str, list[tuple[tuple, str, set[str]]]] = {} # chain -> [(key, resname, atom names)] in file order
+        for atom in self.atoms_all:
+            key = (atom.chainid, atom.resid, atom.inscode)
+            residues = residues_per_chain.setdefault(atom.chainid, [])
+            if not residues or residues[-1][0] != key:
+                residues.append((key, atom.resname, set()))
+            residues[-1][2].add(atom.name)
+
+        termini_pos, termini_neg = {}, {}
+        for residues in residues_per_chain.values():
+            iprot = [i for i, (_, resname, _) in enumerate(residues) if smf.ResnameStandard.is_prot(resname)]
+            if not iprot: continue
+            i_first, i_last = iprot[0], iprot[-1]
+
+            key, _, names = residues[i_first]
+            capped = i_first > 0 and residues[i_first - 1][1] in self.CAPS_N
+            if not capped and "N" in names:
+                termini_pos[(*key, "N")] = 1.0
+
+            key, _, names = residues[i_last]
+            capped = i_last + 1 < len(residues) and residues[i_last + 1][1] in self.CAPS_C
+            oxygens = [name for name in self.NAMES_CTERM_O if name in names]
+            if not capped and oxygens:
+                for name in oxygens:
+                    termini_neg[(*key, name)] = 1.0 / len(oxygens)
+
+        return termini_pos, termini_neg
 
 
     # --------------------------------------------------------------------------

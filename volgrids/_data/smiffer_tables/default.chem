@@ -53,6 +53,9 @@ DG: O5',P,OP1,OP2,O3'=-2.02   C1',C2',C3',C4',C5',O4'=-0.13   N1,C2,N3,C4,C5,C6,
 ARG: NE,NH1,NH2=0.33
 LYS: NZ=1.0
 HIS: ND1,NE2=0.05 ; pKa ~6: only ~10% protonated at pH 7
+;;; AMBER protonation-state names (pdb4amber): read as the standard residue by all channels, these rows only set the charge.
+;;; a state without a row in this section is neutral here (HID, HIE, LYN)
+HIP: ND1,NE2=0.5 ; doubly protonated His: formal +1 split over the two ring N
 
 ;;;;;;;;; RNA
 ;;; partial-charge sites, atom-based: AMBER RNA.OL3 (Cornell et al. 1995 charges) x 0.5/0.776 x lambda,
@@ -68,6 +71,8 @@ G: N1=0.11 N2=0.28
 ;;;;;;;;; PROT
 ASP: OD1,OD2=0.5
 GLU: OE1,OE2=0.5
+;;; AMBER protonation-state names (see [CATIONIC]); a state without a row here is neutral (ASH, GLH, CYX)
+CYM: SG=1.0 ; deprotonated Cys (thiolate): formal -1
 
 ;;;;;;;;; RNA
 ;;; phosphate: formal -1 split over OP1/OP2; OP3 (5'-terminal phosphate) 0.5 is a heuristic
@@ -123,7 +128,13 @@ CYS: O=C->O SG=CB->SG ; https://link.springer.com/chapter/10.1007/978-3-319-1416
 GLU: O=C->O OE1=CD->OE1 OE2=CD->OE2
 GLN: O=C->O OE1=CD->OE1
 GLY: O=C->O
-HIS: O=C->O ND1=CE1.CG->ND1
+HIS: O=C->O ND1=CE1.CG->ND1 ; protonation state unknown: treated as HIE (H on NE2, the majority tautomer of neutral His)
+;;; AMBER protonation-state names (pdb4amber): used instead of the HIS row when the input names the state
+HID: O=C->O NE2=CD2.CE1->NE2 ; H on ND1: NE2 is the ring acceptor
+HIE: O=C->O ND1=CE1.CG->ND1 ; H on NE2: ND1 is the ring acceptor
+HIP: O=C->O                 ; both ring N protonated: no ring acceptor
+LYN: O=C->O NZ=CE->NZ       ; neutral amine: NZ lone pair accepts
+;;; states without a row here use the standard row: ASH/GLH (protonated O still accepts, = ASP/GLU), CYX/CYM (= CYS)
 ILE: O=C->O
 LEU: O=C->O
 LYS: O=C->O
@@ -161,7 +172,16 @@ CYS: N=C.CA->N SG=CB->SG
 GLU: N=C.CA->N
 GLN: N=C.CA->N NE2=OE1->CD! NE2=CG->CD!
 GLY: N=C.CA->N
-HIS: N=C.CA->N NE2=CD2.CE1->NE2!
+HIS: N=C.CA->N NE2=CD2.CE1->NE2! ; protonation state unknown: treated as HIE (see [HBACCEPTORS])
+;;; AMBER protonation-state names (pdb4amber): used instead of the HIS row when the input names the state
+HID: N=C.CA->N ND1=CE1.CG->ND1!
+HIE: N=C.CA->N NE2=CD2.CE1->NE2!
+HIP: N=C.CA->N ND1=CE1.CG->ND1! NE2=CD2.CE1->NE2!
+ASH: N=C.CA->N OD2=CG->OD2 ; protonated Asp (AMBER: H on OD2): OD2-H donates (free, like Ser OG)
+GLH: N=C.CA->N OE2=CD->OE2 ; protonated Glu (AMBER: H on OE2): OE2-H donates
+CYX: N=C.CA->N             ; disulfide: SG has no H
+CYM: N=C.CA->N             ; thiolate: SG has no H
+;;; states without a row here use the standard row: LYN (NZ still has two H, = LYS)
 ILE: N=C.CA->N
 LEU: N=C.CA->N
 LYS: N=C.CA->N NZ=CE->NZ

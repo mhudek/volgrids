@@ -188,4 +188,29 @@ class Math:
         return arr
 
 
+    # --------------------------------------------------------------------------
+    @staticmethod
+    def get_local_block(box: "vg.Box", pos_min: np.ndarray, pos_max: np.ndarray, radius: float):
+        """
+        Grid points within the box [pos_min - radius, pos_max + radius]; point i lies at `min_coords + i * deltas`.
+        Returns `(slices, axes)` with the per-axis coordinates, or None if the block is outside the grid.
+        """
+        origin, deltas, res = box.min_coords, box.deltas, box.resolution
+        i0 = np.maximum(np.ceil((pos_min - radius - origin) / deltas).astype(int), 0)
+        i1 = np.minimum(np.floor((pos_max + radius - origin) / deltas).astype(int) + 1, res)
+        if (i1 <= i0).any(): return None
+        axes = [origin[k] + np.arange(i0[k], i1[k]) * deltas[k] for k in range(3)]
+        return tuple(slice(i0[k], i1[k]) for k in range(3)), axes
+
+
+    # --------------------------------------------------------------------------
+    @staticmethod
+    def get_block_dists(axes: list[np.ndarray], pos: np.ndarray) -> np.ndarray:
+        """Distances from `pos` to every point of the block defined by `axes` (broadcast, no meshgrid)."""
+        dx = (axes[0] - pos[0])[:, None, None]
+        dy = (axes[1] - pos[1])[None, :, None]
+        dz = (axes[2] - pos[2])[None, None, :]
+        return np.sqrt(dx * dx + dy * dy + dz * dz)
+
+
 # //////////////////////////////////////////////////////////////////////////////

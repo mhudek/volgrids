@@ -1,3 +1,4 @@
+import warnings
 from abc import ABC, abstractmethod
 from collections import defaultdict
 
@@ -5,6 +6,7 @@ import numpy as np
 from scipy.special import expit
 
 import volgrids as vg
+import volgrids.smiffer as smf
 import volgrids._vendors.molsimple as ms
 
 from .smif import Smif
@@ -28,8 +30,11 @@ class SmifCharged(Smif, ABC):
        no voxel snapping (C-infinity in the atom coordinates inside the cut-off) and no half-voxel offset.
        The cut-off is spherical, `MISC_KERNEL_GAUSSIAN_SIGMAS` sigmas beyond the outermost shell.
     2. `s(x)` is mapped to the output field according to `SMIF_CHARGED_OUTPUT`:
-       - EXCESS (default): smooth step on the excess over the regular-helix background (`apply_excess_step`);
-         exactly 0 for s <= s_bg, so a regular A-form helix gives no field.
+       - EXCESS (default): smooth step on the excess over the background (`apply_excess_step`);
+         exactly 0 for s <= s_bg. The background `s_bg` is chosen per structure (`select_excess_sbg`):
+         nucleic-acid structures use the regular A-form helix value (a regular helix gives no field),
+         all others (proteins, ligands) use the protein value (currently 0: no background removed).
+         ASSUMPTION: a structure never contains both protein and nucleic acid (no RNA-protein complexes).
        - LANGMUIR: Langmuir occupancy (`apply_occupancy`); never exactly 0.
        - RAW: s itself (for background measurements and debugging).
     """
@@ -38,7 +43,7 @@ class SmifCharged(Smif, ABC):
         frozenset({"OP1", "OP2", "OP3"}),  # phosphate
         frozenset({"OD1", "OD2"}),         # Asp carboxylate
         frozenset({"OE1", "OE2"}),         # Glu carboxylate
-        frozenset({"O", "OXT"}),           # C-terminal carboxylate
+        frozenset({"O", "OXT", "OT1", "OT2", "OC1", "OC2"}), # C-terminal carboxylate (PDB/AMBER, CHARMM, GROMACS names; weighted only at chain termini)
         frozenset({"NE", "NH1", "NH2"}),   # Arg guanidinium
     )
 
@@ -71,8 +76,8 @@ class SmifCharged(Smif, ABC):
 
     # --------------------------------------------------------------------------
     @abstractmethod
-    def get_excess_params(self) -> tuple[float, float]:
-        """Return `(s_bg, delta)` for this SMIF's excess step."""
+    def get_excess_params(self) -> tuple[float, float, float]:
+        """Return `(s_bg_nucleic, s_bg_prot, delta)` for this SMIF's excess step."""
         raise NotImplementedError()
 
 
@@ -115,20 +120,20 @@ class SmifCharged(Smif, ABC):
         groups, singles = self.collect_sites()
 
         for positions, weight in groups:
-            block = self._local_block(grid, positions.min(axis = 0), positions.max(axis = 0), radius)
+            block = vg.Math.get_local_block(grid.box, positions.min(axis = 0), positions.max(axis = 0), radius)
             if block is None: continue
             slices, axes = block
             prod = np.ones(tuple(len(a) for a in axes))
             for pos in positions:
-                for factor in self.radial_factors(self._dists(axes, pos), radius):
+                for factor in self.radial_factors(vg.Math.get_block_dists(axes, pos), radius):
                     prod *= 1.0 - factor
             grid.arr[slices] += weight * (1.0 - prod)
 
         for pos, weight in singles:
-            block = self._local_block(grid, pos, pos, radius)
+            block = vg.Math.get_local_block(grid.box, pos, pos, radius)
             if block is None: continue
             slices, axes = block
-            grid.arr[slices] += weight * sum(self.radial_factors(self._dists(axes, pos), radius))
+            grid.arr[slices] += weight * sum(self.radial_factors(vg.Math.get_block_dists(axes, pos), radius))
 
         grid.dirty = True
         self.apply_output(grid)
@@ -139,13 +144,32 @@ class SmifCharged(Smif, ABC):
         """Map the shell sum `s` stored in `grid` to the output field, according to `SMIF_CHARGED_OUTPUT`."""
         mode = str(vg.CFG.smif_charged_output).upper()
         if mode == "EXCESS":
-            s_bg, delta = self.get_excess_params()
-            self.apply_excess_step(grid, s_bg, delta)
+            s_bg_nucleic, s_bg_prot, delta = self.get_excess_params()
+            self.apply_excess_step(grid, self.select_excess_sbg(s_bg_nucleic, s_bg_prot), delta)
         elif mode == "LANGMUIR":
             n0, w = self.get_occupancy_params()
             self.apply_occupancy(grid, n0, w)
         elif mode != "RAW":
             raise ValueError(f"Unknown SMIF_CHARGED_OUTPUT '{vg.CFG.smif_charged_output}'. Options: EXCESS, LANGMUIR, RAW.")
+
+
+    # --------------------------------------------------------------------------
+    def select_excess_sbg(self, s_bg_nucleic: float, s_bg_prot: float) -> float:
+        """
+        One background per structure. ASSUMPTION: a structure never contains both protein and nucleic acid.
+        - any nucleic-acid residue among the SMIF atoms -> `s_bg_nucleic` (ideal A-form helix background)
+        - otherwise (proteins, ligands)                 -> `s_bg_prot`
+        If both protein and nucleic acid are present the assumption is violated: a warning is issued and the
+        nucleic-acid value is used for the whole structure (protein hotspots below it are hidden).
+        """
+        resnames = set(self.mm.get_atoms_insphere().get_resnames())
+        has_nucleic = any(smf.ResnameStandard.is_nucleic(r) for r in resnames)
+        has_prot    = any(smf.ResnameStandard.is_prot(r)    for r in resnames)
+        if has_nucleic and has_prot: warnings.warn(
+            "\n\n... pos/neg EXCESS output assumes a structure is either protein or nucleic acid, but both were found. "
+            f"Using the nucleic-acid background s_bg = {s_bg_nucleic} for the whole structure."
+        )
+        return s_bg_nucleic if has_nucleic else s_bg_prot
 
 
     # --------------------------------------------------------------------------
@@ -178,31 +202,6 @@ class SmifCharged(Smif, ABC):
             )
             factors.append(np.where(inside, weight2 * vg.Math.univariate_gaussian(dists, mu2, sigma2), 0.0))
         return factors
-
-
-    # --------------------------------------------------------------------------
-    @staticmethod
-    def _local_block(grid: vg.Grid, pos_min: np.ndarray, pos_max: np.ndarray, radius: float):
-        """
-        Grid points within the box [pos_min - radius, pos_max + radius]; point i lies at `min_coords + i * deltas`.
-        Returns `(slices, axes)` with the per-axis coordinates, or None if the block is outside the grid.
-        """
-        origin, deltas, res = grid.box.min_coords, grid.box.deltas, grid.box.resolution
-        i0 = np.maximum(np.ceil((pos_min - radius - origin) / deltas).astype(int), 0)
-        i1 = np.minimum(np.floor((pos_max + radius - origin) / deltas).astype(int) + 1, res)
-        if (i1 <= i0).any(): return None
-        axes = [origin[k] + np.arange(i0[k], i1[k]) * deltas[k] for k in range(3)]
-        return tuple(slice(i0[k], i1[k]) for k in range(3)), axes
-
-
-    # --------------------------------------------------------------------------
-    @staticmethod
-    def _dists(axes: list[np.ndarray], pos: np.ndarray) -> np.ndarray:
-        """Distances from `pos` to every point of the block defined by `axes` (broadcast, no meshgrid)."""
-        dx = (axes[0] - pos[0])[:, None, None]
-        dy = (axes[1] - pos[1])[None, :, None]
-        dz = (axes[2] - pos[2])[None, None, :]
-        return np.sqrt(dx * dx + dy * dy + dz * dz)
 
 
     # --------------------------------------------------------------------------

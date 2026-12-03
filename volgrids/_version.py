@@ -1,1 +1,1 @@
-__version__ = "1.1.2-esmiffer-dev"
+__version__ = "1.1.2+esmiffer.dev"

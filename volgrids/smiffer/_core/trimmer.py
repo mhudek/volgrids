@@ -12,6 +12,7 @@ class Trimmer:
         self._mask_common: vg.Grid = None
         self._mask_specific: vg.Grid = None
         self._current_key: str = ""
+        self._soft_occupancies: dict[str, vg.Grid] = {} # smooth occupancy multipliers M, by key (see `trim_soft`)
         self._distances = {
             "small": vg.CFG.trim_occ_dist_short,
             "mid"  : vg.CFG.trim_occ_dist_mid,
@@ -36,6 +37,42 @@ class Trimmer:
         if mask is None: return
 
         grid.arr[mask.arr] = 0
+        self.cavfinder.apply_cavities_weighting(grid)
+
+
+    # --------------------------------------------------------------------------
+    def trim_soft(self, grid: "vg.Grid", key: str):
+        """
+        Same as `trim`, but the occupancy trimming is smooth: `grid` is multiplied by
+            M(x) = prod_a S((|x - x_a| - (radius - width)) / width),    S(t) = t^3 (6 t^2 - 15 t + 10), t clipped to [0, 1]
+        over the trimming atoms, with `radius` the occupancy distance of `key` and `width` = TRIM_OCC_SOFT_WIDTH.
+        M is exactly 0 within (radius - width) of any atom and exactly 1 at least `radius` away from all atoms,
+        so every value kept by the hard trimming (at the exact atom positions) is unchanged. M is C2 in x and
+        in the atom coordinates (exact positions, no voxel snapping).
+        Only used by pos/neg/screen; the other channels keep the hard trimming of `trim`.
+        The hard masks that are not occupancy (pocket sphere, faraway, rnds, cavities) and the cavity weighting
+        are applied exactly as in `trim`. TRIM_OCC_SOFT_WIDTH = 0 falls back to `trim`.
+        """
+        width = vg.CFG.trim_occ_soft_width
+        if width == 0: return self.trim(grid, key)
+
+        ### same bookkeeping as `trim` (hard occupancy mask, cavities), so the other channels are unaffected
+        if self._should_run_mask_common():
+            self._run_common()
+
+        if self._should_run_mask_specific(key):
+            self._run_specific(dist = self._distances[key])
+
+        if self._should_run_cavities():
+            self._run_cavities()
+
+        if vg.CFG.trim_occupancy:
+            grid.arr *= self._get_soft_occupancy(key, width).arr
+
+        if self._mask_common is not None:
+            grid.arr[self._mask_common.arr] = 0
+
+        grid.dirty = True
         self.cavfinder.apply_cavities_weighting(grid)
 
 
@@ -149,6 +186,31 @@ class Trimmer:
         kernel = vg.KernelSphere(radius, self.mm.get_deltas(), bool)
         for a in self.mm.atoms_filter_trim:
             kernel.stamp(self._mask_specific, a.get_position_numpy())
+
+
+    # --------------------------------------------------------------------------
+    def _get_soft_occupancy(self, key: str, width: float) -> vg.Grid:
+        """Smooth occupancy multiplier M for `key` (see `trim_soft`), computed once per Trimmer (i.e. per frame)."""
+        if key in self._soft_occupancies: return self._soft_occupancies[key]
+
+        radius = self._distances[key]
+        if not (0 < width <= radius): raise ValueError(
+            f"TRIM_OCC_SOFT_WIDTH must lie in [0, {radius}] (the occupancy distance for '{key}'), got {width}."
+        )
+
+        soft = vg.Grid(self.mm.box)
+        soft.arr[:] = 1
+        r_start = radius - width
+        for a in self.mm.atoms_filter_trim:
+            pos = a.get_position_numpy()
+            block = vg.Math.get_local_block(self.mm.box, pos, pos, radius)
+            if block is None: continue
+            slices, axes = block
+            t = np.clip((vg.Math.get_block_dists(axes, pos) - r_start) / width, 0, 1)
+            soft.arr[slices] *= t * t * t * (t * (6 * t - 15) + 10)
+
+        self._soft_occupancies[key] = soft
+        return soft
 
 
     # --------------------------------------------------------------------------

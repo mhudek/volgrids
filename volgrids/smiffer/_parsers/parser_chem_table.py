@@ -26,15 +26,17 @@ class ParserChemTable:
 
 
     # --------------------------------------------------------------------------
-    def get_atom_pos(self, atom: ms.Particle) -> float | None:
-        dict_resid = self._atoms_pos.get(atom.resname)
+    def get_atom_pos(self, atom: ms.Particle, resname: str | None = None) -> float | None:
+        """`resname` overrides the atom's residue name (e.g. a protonation state such as 'HIP')."""
+        dict_resid = self._atoms_pos.get(atom.resname if resname is None else resname)
         if dict_resid is None: return None
         return dict_resid.get(atom.name)
 
 
     # --------------------------------------------------------------------------
-    def get_atom_neg(self, atom: ms.Particle) -> float | None:
-        dict_resid = self._atoms_neg.get(atom.resname)
+    def get_atom_neg(self, atom: ms.Particle, resname: str | None = None) -> float | None:
+        """`resname` overrides the atom's residue name (e.g. a protonation state such as 'HIP')."""
+        dict_resid = self._atoms_neg.get(atom.resname if resname is None else resname)
         if dict_resid is None: return None
         return dict_resid.get(atom.name)
 

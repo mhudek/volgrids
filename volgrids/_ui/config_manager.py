@@ -33,6 +33,7 @@ class ConfigManager:
         self.smif_pos:   bool = True
         self.smif_neg:   bool = True
         self.smif_charged_two_shells: bool = False
+        self.smif_charged_termini: bool = True
         self.smif_screen: bool = True
         self.smif_mg: bool = False
         self.mg_resnames: str = "MG"
@@ -54,6 +55,7 @@ class ConfigManager:
         self.trim_occ_dist_short: float = 2.5
         self.trim_occ_dist_mid:   float = 3.0
         self.trim_occ_dist_long:  float = 3.5
+        self.trim_occ_soft_width: float = 0.5
 
         self.trim_rnds_max_dist:    float = float("inf")
         self.trim_rnds_cube_radius: int = 4
@@ -136,8 +138,10 @@ class ConfigManager:
 
         self.smif_charged_output: str = "EXCESS"
         self.param_neg_excess_sbg: float = 2.2
+        self.param_neg_excess_sbg_prot: float = 0.0
         self.param_neg_excess_delta: float = 1.0
         self.param_pos_excess_sbg: float = 2.2
+        self.param_pos_excess_sbg_prot: float = 0.0
         self.param_pos_excess_delta: float = 1.0
 
 

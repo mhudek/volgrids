@@ -56,7 +56,9 @@ class SmifHBonds(Smif, ABC):
 
             for i,res in enumerate(residues):
                 resname = res[0].resname
-                triplets: list[Triplet]|None = self.dict_triplets.get(resname)
+                ### protonation-state row (e.g. HID) if the input names the state and the table has one, else the standard row
+                state = self.mm.get_state_resname(res[0])
+                triplets: list[Triplet]|None = self.dict_triplets.get(state if state in self.dict_triplets else resname)
                 if triplets is None: continue # skip weird residues
 
                 self.processed_interactors.clear()

@@ -179,7 +179,7 @@ class AppSmiffer(vg.AppSubcommand):
 
             if vg.CFG.smif_screen:
                 smf.SmifScreen(mm).populate_grid(self.grid_smif)
-                self.trimmer.trim(self.grid_smif, "large")
+                self.trimmer.trim_soft(self.grid_smif, "large")
                 path_out, key_out = self.paths_out["screen"], self.keys_out["screen"]
                 smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
 
@@ -228,13 +228,13 @@ class AppSmiffer(vg.AppSubcommand):
 
             if vg.CFG.smif_pos:
                 smf.SmifCationic(mm).populate_grid(self.grid_smif)
-                self.trimmer.trim(self.grid_smif, "small")
+                self.trimmer.trim_soft(self.grid_smif, "small")
                 path_out, key_out = self.paths_out["pos"], self.keys_out["pos"]
                 smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
 
             if vg.CFG.smif_neg:
                 smf.SmifAnionic(mm).populate_grid(self.grid_smif)
-                self.trimmer.trim(self.grid_smif, "small")
+                self.trimmer.trim_soft(self.grid_smif, "small")
                 path_out, key_out = self.paths_out["neg"], self.keys_out["neg"]
                 smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
 

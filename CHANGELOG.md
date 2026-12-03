@@ -1,14 +1,18 @@
 # Changelog
 
-## [Unreleased]
-- Added two new SMIF channels (enabled by default) to `smiffer`, based on formal charges:
-    - **pos** (cationic): toggled via `SMIF_POS`, parametrized via `PARAM_POS_DIST_MU` and `PARAM_POS_DIST_SIGMA`.
-    - **neg** (anionic): toggled via `SMIF_NEG`, parametrized via `PARAM_NEG_DIST_MU` and `PARAM_NEG_DIST_SIGMA`.
-    - The charged atoms (and the fraction of formal charge assigned to each) are read from the new `[CATIONIC]` and `[ANIONIC]` sections of the chemtables.
-    - For RNA, besides the phosphate oxygens, the electronegative base and sugar sites (N7, N3, N1, carbonyl O, O2') contribute to **neg** and the amino/imino nitrogens contribute to **pos**, weighted by AMBER RNA.OL3 partial charges rescaled so that phosphate O = 0.5, times a point-dipole correction factor (0.3 for **neg**, 0.5 for **pos**).
-    - Both use the short occupancy trimming distance (`TRIM_OCC_DIST_SHORT`).
-    - The summed shells are turned into a Langmuir occupancy, so that only regions where several charged groups converge get high values (hotspots). Parametrized via `PARAM_POS_OCC_N0`/`PARAM_NEG_OCC_N0` (number of converging groups at half occupancy) and `PARAM_POS_OCC_W`/`PARAM_NEG_OCC_W` (softness).
-    - Optional second (water-mediated contact) shell, toggled via `SMIF_CHARGED_TWO_SHELLS` (off by default), parametrized via `PARAM_POS_DIST2_MU`/`SIGMA`/`WEIGHT` and `PARAM_NEG_DIST2_MU`/`SIGMA`/`WEIGHT`.
+## 03.12.2026
+- Added three electrostatic SMIF channels to `smiffer` (enabled by default). They replace APBS as the production electrostatics; APBS is kept as a reference only.
+    - **pos** / **neg**: hotspots around positively / negatively charged groups, read from the new `[CATIONIC]` / `[ANIONIC]` chemtable sections. Each charged group counts once, and only regions where charged groups converge beyond a background level light up (`SMIF_CHARGED_OUTPUT`, default `EXCESS`; `LANGMUIR` and `RAW` also available).
+    - **screen**: long-range screened Coulomb potential (kT/e) from the formal charges.
+    - For RNA, base and sugar partial-charge sites contribute besides the phosphates.
+    - Optional water-mediated second shell for **pos** / **neg** (`SMIF_CHARGED_TWO_SHELLS`, off by default).
+- Separate `EXCESS` background for nucleic-acid and protein structures (`PARAM_*_EXCESS_SBG`, `PARAM_*_EXCESS_SBG_PROT`). Assumes a structure is never a protein-nucleic acid complex.
+- Protein chain termini carry formal charges in the electrostatic channels (`SMIF_CHARGED_TERMINI`, on by default).
+- Groundwork for structural Mg2+ handling (`SMIF_MG`, off by default; not yet used by **pos** / **neg**).
+- **pos**, **neg** and **screen** use smooth occupancy trimming (`TRIM_OCC_SOFT_WIDTH`, default 0.5 Å; 0 restores hard trimming). All other channels keep the hard trimming.
+- AMBER protonation-state residue names (HID/HIE/HIP, ASH, GLH, LYN, CYX/CYM) are now recognised by all channels, with state-specific charges and H-bond sites; previously these residues were ignored. This changes the published channels for inputs that use these names.
+- Development version label `1.1.2+esmiffer.dev`.
+- **Note: `screen` has not been tested.**
 
 
 ## [1.1.2] - 2026-11-20

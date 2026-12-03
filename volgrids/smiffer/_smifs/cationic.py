@@ -8,7 +8,7 @@ from ._core.charged import SmifCharged
 class SmifCationic(SmifCharged):
     """SMIF around positively charged groups (favourable regions for anionic partners)."""
     def get_atom_weight(self, atom: ms.Particle) -> float | None:
-        return self.mm.chemtable.get_atom_pos(atom)
+        return self.mm.get_charge_pos(atom)
 
     def get_params(self):
         return vg.CFG.param_pos_dist_mu, vg.CFG.param_pos_dist_sigma, smf.PARAMS_POS
@@ -20,4 +20,4 @@ class SmifCationic(SmifCharged):
         return vg.CFG.param_pos_occ_n0, vg.CFG.param_pos_occ_w
    
     def get_excess_params(self):
-        return vg.CFG.param_pos_excess_sbg, vg.CFG.param_pos_excess_delta
+        return vg.CFG.param_pos_excess_sbg, vg.CFG.param_pos_excess_sbg_prot, vg.CFG.param_pos_excess_delta
