@@ -82,6 +82,21 @@ U: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.11 O4=0.11
 C: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.12 N3=0.15
 A: OP1,OP2,OP3=0.5 O2'=0.12 N1=0.15 N3=0.14 N7=0.12
 G: OP1,OP2,OP3=0.5 O2'=0.12 N3=0.12 N7=0.11 O6=0.11
+;;; AMBER RNA.OL3 chain ends (5 = 5' end, no 5' phosphate; 3 = 3' end; N = both): standard row plus the terminal
+;;; hydroxyl O, same derivation as O2' (AMBER OL3: O5' -0.6223, O3' -0.6541; x 0.5/0.776 x lambda 0.3).
+;;; A chain-end name without a row in a charge section uses the standard row there ([CATIONIC] has none)
+U5: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.11 O4=0.11 O5'=0.12
+U3: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.11 O4=0.11 O3'=0.13
+UN: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.11 O4=0.11 O5'=0.12 O3'=0.13
+C5: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.12 N3=0.15 O5'=0.12
+C3: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.12 N3=0.15 O3'=0.13
+CN: OP1,OP2,OP3=0.5 O2'=0.12 O2=0.12 N3=0.15 O5'=0.12 O3'=0.13
+A5: OP1,OP2,OP3=0.5 O2'=0.12 N1=0.15 N3=0.14 N7=0.12 O5'=0.12
+A3: OP1,OP2,OP3=0.5 O2'=0.12 N1=0.15 N3=0.14 N7=0.12 O3'=0.13
+AN: OP1,OP2,OP3=0.5 O2'=0.12 N1=0.15 N3=0.14 N7=0.12 O5'=0.12 O3'=0.13
+G5: OP1,OP2,OP3=0.5 O2'=0.12 N3=0.12 N7=0.11 O6=0.11 O5'=0.12
+G3: OP1,OP2,OP3=0.5 O2'=0.12 N3=0.12 N7=0.11 O6=0.11 O3'=0.13
+GN: OP1,OP2,OP3=0.5 O2'=0.12 N3=0.12 N7=0.11 O6=0.11 O5'=0.12 O3'=0.13
 
 ;;;;;;;;; DNA
 DT: OP1,OP2=0.5

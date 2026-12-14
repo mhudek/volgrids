@@ -1,5 +1,4 @@
 import numpy as np
-from scipy.ndimage import map_coordinates
 
 import volgrids as vg
 import volgrids.smiffer as smf
@@ -8,18 +7,29 @@ import volgrids._vendors.molsimple as ms
 # //////////////////////////////////////////////////////////////////////////////
 class SmifScreen(smf.Smif):
     """
-    Long-range electrostatic potential (kT/e) from the formal charges of the chemtable
-    ([CATIONIC] atoms count as positive, [ANIONIC] atoms as negative), using a screened Coulomb potential.
-    Meant as a fast, dependency-free replacement for the APBS SMIF.
+    Electrostatics of the charged structure screened by the diffuse ion cloud (electric double layer),
+    as a signed sum of Gaussians centred on the charges (in kT/e):
 
-    The potential is NOT truncated. It is computed as the sum of:
-    - a near part (r < PARAM_SCREEN_SPLIT_RADIUS), stamped exactly on the grid with a kernel;
-    - a smooth far part, evaluated from every charge on a coarse grid and trilinearly interpolated.
+        screen(x) = sum_a q_a * A * exp(-|x - x_a|^2 / (2 sigma^2)),    sigma = lambda_D / sqrt(2)
 
-    Since electrostatics are long-range, all the structure's atoms are considered as sources
-    (not only those selected for the other SMIFs, nor only those inside the pocket sphere).
+    - q_a: the chemtable charges ([CATIONIC] atoms count as positive, [ANIONIC] atoms as negative). These include
+      the λ-weighted RNA partial-charge sites and the protein chain-end charges, as for pos/neg.
+    - lambda_D: Debye length of a 1:1 electrolyte (PARAM_SCREEN_IONIC_STRENGTH, PARAM_SCREEN_TEMPERATURE, with
+      PARAM_SCREEN_EPS_SOLVENT as a uniform dielectric). Each Gaussian falls to 1/e at sqrt(2) sigma = lambda_D,
+      the same distance at which the Debye-Hückel screening factor exp(-r / lambda_D) falls to 1/e.
+    - A: chosen so that one unit charge equals the point-charge Debye-Hückel potential l_B exp(-r / lambda_D) / r
+      at r = _MATCH_DIST (l_B: Bjerrum length in the uniform dielectric).
+    This is a Gaussian approximation of the Debye-Hückel potential, not a solution of an electrostatics equation:
+    for one charge it equals Debye-Hückel at _MATCH_DIST (3.5 Å), is larger from there to 12.9 Å, and has almost no
+    tail beyond ~2 lambda_D.
+
+    The sum is evaluated exactly over all charges and all grid points (no cut-off). The Gaussian is separable,
+    so the sum is a matrix product, done in blocks of the grid along y. The field is smooth in space and in the
+    atom coordinates. All the structure's charged atoms are sources (not only those inside the pocket sphere).
+    Requires PARAM_SCREEN_IONIC_STRENGTH > 0 (without salt the Gaussian width would be infinite).
     """
-    _FAR_SPACING = 1.0 # Å, spacing of the coarse grid for the far part of the potential
+    _MATCH_DIST = 3.5 # Å, one unit charge equals the point-charge Debye-Hückel value at this distance
+    _BLOCK_Y = 32     # grid planes along y per matrix product (memory: n_charges x _BLOCK_Y x nz values)
 
     # --------------------------------------------------------------------------
     def get_atom_charge(self, atom: ms.Particle) -> float | None:
@@ -43,43 +53,42 @@ class SmifScreen(smf.Smif):
 
 
     # --------------------------------------------------------------------------
+    @classmethod
+    def get_gaussian_params(cls, params: "vg.ParamsScreenedCoulomb") -> tuple[float, float]:
+        """Returns `(sigma, A)`: width (Å) and amplitude (kT/e per unit charge) of the Gaussian."""
+        lambda_debye = params.get_debye_length()
+        if not np.isfinite(lambda_debye): raise ValueError(
+            "SMIF screen needs PARAM_SCREEN_IONIC_STRENGTH > 0 (the Gaussian width is the Debye length / sqrt(2))."
+        )
+        sigma = lambda_debye / np.sqrt(2)
+        bjerrum = params.get_bjerrum_length()
+        r0 = cls._MATCH_DIST
+        amplitude = bjerrum * np.exp(-r0 / lambda_debye) / r0 * np.exp(r0**2 / (2 * sigma**2))
+        return sigma, amplitude
+
+
+    # --------------------------------------------------------------------------
     def populate_grid(self, grid: vg.Grid) -> None:
         grid.reset()
         positions, charges = self.get_charges()
         if len(charges) == 0: return
+        sigma, amplitude = self.get_gaussian_params(smf.PARAMS_SCREEN)
 
-        radius = vg.CFG.param_screen_split_radius
-        kernel = vg.KernelScreenedCoulomb(radius, self.mm.get_deltas(), vg.FLOAT_DTYPE, smf.PARAMS_SCREEN)
-
-        ##### NEAR PART (exact, stamped)
-        for pos, charge in zip(positions, charges):
-            kernel.stamp(grid, pos, multiply_by = charge)
-
-        ##### FAR PART (smooth, coarse grid + interpolation)
-        self._add_far_part(grid, positions, charges, kernel.lambda_debye, radius)
-
-
-    # --------------------------------------------------------------------------
-    def _add_far_part(self, grid: vg.Grid, positions, charges, lambda_debye: float, radius: float) -> None:
+        ### one 1D Gaussian per charge and axis, evaluated at the grid coordinates of that axis
         box = grid.box
-        h = self._FAR_SPACING
+        axes = [box.min_coords[i] + box.deltas[i] * np.arange(box.resolution[i]) for i in range(3)]
+        gx, gy, gz = (
+            np.exp(-(axes[i][None, :] - positions[:, i:i+1])**2 / (2 * sigma**2)).astype(grid.arr.dtype)
+            for i in range(3)
+        )
+        gx *= (amplitude * charges)[:, None].astype(grid.arr.dtype)
 
-        ### coarse grid covering the fine grid, sharing its origin
-        coarse_res = np.ceil((box.resolution - 1) * box.deltas / h).astype(int) + 2
-        axes = [box.min_coords[i] + h * np.arange(coarse_res[i]) for i in range(3)]
-        cx, cy, cz = np.meshgrid(*axes, indexing = "ij")
-
-        coarse = np.zeros(coarse_res, dtype = np.float64)
-        for (x, y, z), charge in zip(positions, charges):
-            r = np.sqrt((cx - x)**2 + (cy - y)**2 + (cz - z)**2)
-            coarse += charge * vg.KernelScreenedCoulomb.far_potential(r, smf.PARAMS_SCREEN, lambda_debye, radius)
-
-        ### interpolate into the fine grid, one x-slab at a time (to keep memory low)
-        fx, fy, fz = (np.arange(box.resolution[i]) * box.deltas[i] / h for i in range(3))
-        sy, sz = np.meshgrid(fy, fz, indexing = "ij")
-        for i, x in enumerate(fx):
-            coords = np.stack((np.full_like(sy, x), sy, sz))
-            grid.arr[i] += map_coordinates(coarse, coords, order = 1, mode = "nearest").astype(grid.arr.dtype)
+        ### sum over charges: arr[i, j, k] = sum_a gx[a, i] * gy[a, j] * gz[a, k], one matrix product per y-block
+        nx, ny, nz = grid.arr.shape
+        for j0 in range(0, ny, self._BLOCK_Y):
+            j1 = min(j0 + self._BLOCK_Y, ny)
+            yz = (gy[:, j0:j1, None] * gz[:, None, :]).reshape(len(charges), -1)
+            grid.arr[:, j0:j1, :] = (gx.T @ yz).reshape(nx, j1 - j0, nz)
         grid.dirty = True
 
 

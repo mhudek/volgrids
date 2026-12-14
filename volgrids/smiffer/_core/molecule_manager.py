@@ -21,6 +21,7 @@ class MoleculeManager:
         self.atoms_filter_trim: ms.ParticleGroup # atoms from the requested resname (from the chemtable) and with no hydrogens, to be used by Trimmer
         self.atoms_filter_smif: ms.ParticleGroup # same as `atoms_filter_trim` but further filtered to only include atoms part of the optional explicit filtering of custom residues (from the CLI)
         self.protonation_states: dict[tuple[str, int, str], str] # original protonation-state resnames (e.g. HIP) by (chainid, resid, inscode); those residues are standardized (HIP -> HIS)
+        self.rna_terminal_names: dict[tuple[str, int, str], str] # original AMBER RNA chain-end resnames (e.g. G5) by (chainid, resid, inscode); those residues are standardized (G5 -> G)
         self.termini_pos: dict[tuple[str, int, str, str], float] # formal charges of protein chain termini by (chainid, resid, inscode, atom name): N-terminal N (+1)
         self.termini_neg: dict[tuple[str, int, str, str], float] # same, C-terminal carboxylate oxygens (-1 in total); both empty unless SMIF_CHARGED_TERMINI
         self.atoms_mg: ms.ParticleGroup # Mg2+ ions (resnames from MG_RESNAMES, empty unless SMIF_MG); not used for trimming, the box or the other SMIFs, only by pos/neg
@@ -57,6 +58,7 @@ class MoleculeManager:
             self.atoms_all.set_positions(u.coord.positions)
             self.atoms_mg = ms.ParticleGroup([]) # no resnames available for these formats
             self.protonation_states = {}
+            self.rna_terminal_names = {}
             self.termini_pos, self.termini_neg = {}, {}
 
         self.frame = 0
@@ -101,9 +103,11 @@ class MoleculeManager:
             self.atoms_all.set_chainids(chains_per_atom)
 
 
-        ###### PART 1b: remember protonation-state names (e.g. HIP) for the charges, then standardize residue names (HIP -> HIS)
+        ###### PART 1b: remember protonation-state names (e.g. HIP) and AMBER RNA chain-end names (e.g. G5) for the charges,
+        ###### then standardize residue names (HIP -> HIS, G5 -> G)
         ### done after PART 1 so that the keys use the final chain IDs
         self.protonation_states = smf.ResnameStandard.get_protonation_states(self.atoms_all)
+        self.rna_terminal_names = smf.ResnameStandard.get_rna_terminal_names(self.atoms_all)
         smf.ResnameStandard.standardize_particle_group(self.atoms_all)
 
 
@@ -172,14 +176,26 @@ class MoleculeManager:
 
     # --------------------------------------------------------------------------
     def get_charge_pos(self, atom: ms.Particle) -> float | None:
-        """Cationic weight of `atom`: chemtable (protonation-state row, e.g. HIP, if the residue has one) plus the N-terminal charge."""
-        weight = self.chemtable.get_atom_pos(atom, self.get_state_resname(atom))
+        """Cationic weight of `atom`: chemtable (row chosen by `get_charge_resname`, e.g. HIP) plus the N-terminal charge."""
+        weight = self.chemtable.get_atom_pos(atom, self.get_charge_resname(atom, self.chemtable.has_row_pos))
         return self._add_terminus(weight, self.termini_pos, atom)
 
     def get_charge_neg(self, atom: ms.Particle) -> float | None:
-        """Anionic weight of `atom`: chemtable (protonation-state row, e.g. CYM, if the residue has one) plus the C-terminal charge."""
-        weight = self.chemtable.get_atom_neg(atom, self.get_state_resname(atom))
+        """Anionic weight of `atom`: chemtable (row chosen by `get_charge_resname`, e.g. CYM or G5) plus the C-terminal charge."""
+        weight = self.chemtable.get_atom_neg(atom, self.get_charge_resname(atom, self.chemtable.has_row_neg))
         return self._add_terminus(weight, self.termini_neg, atom)
+
+    def get_charge_resname(self, atom: ms.Particle, has_row) -> str | None:
+        """Chemtable row for the charges of the atom's residue in one charge section (`has_row`: that section's row check),
+        or None (then the standard resname is used).
+        - protonation state (e.g. HIP): its own row; a state without a row is neutral there (e.g. HID, ASH).
+        - AMBER RNA chain end (e.g. G5): its own row if the section has one (terminal hydroxyl O), else the standard row."""
+        key = (atom.chainid, atom.resid, atom.inscode)
+        state = self.protonation_states.get(key)
+        if state is not None: return state
+        terminal = self.rna_terminal_names.get(key)
+        if terminal is not None and has_row(terminal): return terminal
+        return None
 
     @staticmethod
     def _add_terminus(weight: float | None, termini: dict, atom: ms.Particle) -> float | None:

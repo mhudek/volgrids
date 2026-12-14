@@ -42,6 +42,18 @@ class ParserChemTable:
 
 
     # --------------------------------------------------------------------------
+    def has_row_pos(self, resname: str) -> bool:
+        """Whether the [CATIONIC] section has a row for `resname`."""
+        return resname in self._atoms_pos
+
+
+    # --------------------------------------------------------------------------
+    def has_row_neg(self, resname: str) -> bool:
+        """Whether the [ANIONIC] section has a row for `resname`."""
+        return resname in self._atoms_neg
+
+
+    # --------------------------------------------------------------------------
     def parse_atoms_hphobicity(self, data_ini: vg.ParserIni) -> None:
         self._parse_atom_values(data_ini, "HYDROPHOBICITY", self._atoms_hphob)
 

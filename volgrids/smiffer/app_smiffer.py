@@ -110,7 +110,6 @@ class AppSmiffer(vg.AppSubcommand):
             ionic_strength = vg.CFG.param_screen_ionic_strength,
             temperature = vg.CFG.param_screen_temperature,
             eps_solvent = vg.CFG.param_screen_eps_solvent,
-            dist_min = vg.CFG.param_screen_dist_min,
         )
 
         ### square root of the DIST contribution to smf.COV_STACKING,

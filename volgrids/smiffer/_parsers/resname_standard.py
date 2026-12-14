@@ -8,6 +8,15 @@ class ResnameStandard:
          "U": "U",  "C": "C",  "A": "A",  "G": "G", # standard RNA residue names
         "RU": "U", "RC": "C", "RA": "A", "RG": "G", # alternative RNA residue names
     }
+    ### AMBER RNA.OL3 chain-end names (tleap, pdb4amber): 5 = 5' end (no 5' phosphate, 5'-OH),
+    ### 3 = 3' end (3'-OH), N = single-nucleotide chain (both ends). Read as the standard residue by all channels.
+    RNA_TERMINI = {
+        "A5": "A", "A3": "A", "AN": "A",
+        "C5": "C", "C3": "C", "CN": "C",
+        "G5": "G", "G3": "G", "GN": "G",
+        "U5": "U", "U3": "U", "UN": "U",
+    }
+    ALIASES_RNA = ALIASES_RNA | RNA_TERMINI
     ALIASES_DNA = {
         "DT": "DT", "DC": "DC", "DA": "DA", "DG": "DG", # standard DNA residue names
     }
@@ -43,6 +52,19 @@ class ResnameStandard:
         return {
             (atom.chainid, atom.resid, atom.inscode): atom.resname
             for atom in atoms if atom.resname in cls.PROTONATION_STATES
+        }
+
+
+    # --------------------------------------------------------------------------
+    @classmethod
+    def get_rna_terminal_names(cls, atoms: ms.ParticleGroup) -> dict[tuple[str, int, str], str]:
+        """
+        Original AMBER RNA chain-end residue names (e.g. 'G5'), keyed by (chainid, resid, inscode).
+        Must be called before `standardize_particle_group`, which renames them to the standard residue.
+        """
+        return {
+            (atom.chainid, atom.resid, atom.inscode): atom.resname
+            for atom in atoms if atom.resname in cls.RNA_TERMINI
         }
 
 

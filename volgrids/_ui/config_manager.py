@@ -87,11 +87,9 @@ class ConfigManager:
         self.param_neg_dist2_sigma:  float = 0.5
         self.param_neg_dist2_weight: float = 0.2
 
-        self.param_screen_ionic_strength: float = 0.0
+        self.param_screen_ionic_strength: float = 0.15
         self.param_screen_temperature:    float = 298.15
         self.param_screen_eps_solvent:    float = 78.4
-        self.param_screen_split_radius:   float = 10.0
-        self.param_screen_dist_min:       float = 1.0
 
         self.param_mg_inner_dist:     float = 3.0
         self.param_mg_inner_width:    float = 0.15

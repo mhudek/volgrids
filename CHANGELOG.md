@@ -1,5 +1,16 @@
 # Changelog
 
+## 14.12.2026
+- `screen` is now a signed sum of Gaussians over the chemtable charges: `sum_a q_a A exp(-r²/2σ²)`, with σ = Debye length / √2 (5.55 Å at 0.15 M) and A such that one unit charge equals the point-charge Debye–Hückel potential (uniform dielectric `PARAM_SCREEN_EPS_SOLVENT`) at 3.5 Å. It is evaluated exactly over all charges and grid points (no cut-off) and is smooth in space and in the atom coordinates. This replaces the previous kernel (Mehler–Solmajer distance-dependent dielectric × Debye–Hückel, near/far split, 1 Å clamp), so `screen` values change. The charges are unchanged.
+- `PARAM_SCREEN_IONIC_STRENGTH` must now be > 0 (it sets the Gaussian width). `PARAM_SCREEN_SPLIT_RADIUS` and `PARAM_SCREEN_DIST_MIN` are removed: a config file or `-c` option that still sets them now stops with "Unknown configuration". The old kernel `KernelScreenedCoulomb` is no longer part of the package; the Debye and Bjerrum lengths are now methods of `ParamsScreenedCoulomb`, which no longer has `dist_min`.
+
+
+## 10.12.2026
+- AMBER RNA chain-end residue names (`A5`/`A3`/`AN`, `C5`/`C3`/`CN`, `G5`/`G3`/`GN`, `U5`/`U3`/`UN`, as written by tleap/pdb4amber for RNA.OL3) are now recognised by all channels and by occupancy trimming, and read as the standard residue. Previously these residues were ignored everywhere: not trimmed, and they could even fall outside the grid box. This changes the published channels for inputs that use these names.
+- For these chain-end residues, the terminal hydroxyl oxygens now carry a `neg` weight like O2′ (O5′ of 5′ ends 0.12, O3′ of 3′ ends 0.13; new `[ANIONIC]` rows `A5`, `A3`, `AN`, … in `default.chem`). `screen` reads the same weights. A chain-end name without its own row in a charge section uses the standard row.
+- `screen` now uses 0.15 M monovalent salt by default (`PARAM_SCREEN_IONIC_STRENGTH` 0.0 → 0.15; Debye length 7.85 Å), matching the 0.15 M APBS reference. `PARAM_SCREEN_IONIC_STRENGTH=0` restores the previous, unscreened potential.
+
+
 ## 03.12.2026
 - Added three electrostatic SMIF channels to `smiffer` (enabled by default). They replace APBS as the production electrostatics; APBS is kept as a reference only.
     - **pos** / **neg**: hotspots around positively / negatively charged groups, read from the new `[CATIONIC]` / `[ANIONIC]` chemtable sections. Each charged group counts once, and only regions where charged groups converge beyond a background level light up (`SMIF_CHARGED_OUTPUT`, default `EXCESS`; `LANGMUIR` and `RAW` also available).
