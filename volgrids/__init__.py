@@ -15,6 +15,7 @@ from ._core.kernels.boolean import \
     KernelSphere, KernelCylinder
 from ._core.kernels.gaussian import \
     KernelGaussianUnivariateDist, KernelGaussianBivariateAngleDist
+from ._core.kernels.coulomb import KernelScreenedCoulomb
 
 from ._containers.sphere_info import SphereInfo
 from ._containers.box_info import BoxInfo

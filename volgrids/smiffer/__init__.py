@@ -15,6 +15,7 @@ from ._smifs.stacking import SmifStacking
 from ._smifs.cationic import SmifCationic
 from ._smifs.anionic import SmifAnionic
 from ._smifs.screen import SmifScreen
+from ._smifs.screen_dh import SmifScreenDH
 
 from ._parsers.resname_standard import ResnameStandard
 from ._parsers.parser_chem_table import ParserChemTable

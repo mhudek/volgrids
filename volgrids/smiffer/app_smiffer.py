@@ -110,6 +110,7 @@ class AppSmiffer(vg.AppSubcommand):
             ionic_strength = vg.CFG.param_screen_ionic_strength,
             temperature = vg.CFG.param_screen_temperature,
             eps_solvent = vg.CFG.param_screen_eps_solvent,
+            dist_min = vg.CFG.param_screen_dist_min,
         )
 
         ### square root of the DIST contribution to smf.COV_STACKING,
@@ -180,6 +181,12 @@ class AppSmiffer(vg.AppSubcommand):
                 smf.SmifScreen(mm).populate_grid(self.grid_smif)
                 self.trimmer.trim_soft(self.grid_smif, "large")
                 path_out, key_out = self.paths_out["screen"], self.keys_out["screen"]
+                smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
+
+            if vg.CFG.smif_screen_dh:
+                smf.SmifScreenDH(mm).populate_grid(self.grid_smif)
+                self.trimmer.trim_soft(self.grid_smif, "large")
+                path_out, key_out = self.paths_out["screen_dh"], self.keys_out["screen_dh"]
                 smf.Smif.save_data(self.grid_smif, mm, path_out, key_out)
 
 
@@ -288,6 +295,7 @@ class AppSmiffer(vg.AppSubcommand):
         if vg.CFG.smif_pos:   paths["pos"],   keys["pos"]   = _path_key_out("pos")
         if vg.CFG.smif_neg:   paths["neg"],   keys["neg"]   = _path_key_out("neg")
         if vg.CFG.smif_screen: paths["screen"], keys["screen"] = _path_key_out("screen")
+        if vg.CFG.smif_screen_dh: paths["screen_dh"], keys["screen_dh"] = _path_key_out("screen_dh")
         return paths, keys
 
 

@@ -35,6 +35,8 @@ class ConfigManager:
         self.smif_charged_two_shells: bool = False
         self.smif_charged_termini: bool = True
         self.smif_screen: bool = True
+        self.smif_screen_dh: bool = True
+        self.smif_screen_dh_method: str = "SMOOTH"
         self.smif_mg: bool = False
         self.mg_resnames: str = "MG"
         self.smif_use_hydrogens: bool = True
@@ -90,6 +92,8 @@ class ConfigManager:
         self.param_screen_ionic_strength: float = 0.15
         self.param_screen_temperature:    float = 298.15
         self.param_screen_eps_solvent:    float = 78.4
+        self.param_screen_split_radius:   float = 10.0
+        self.param_screen_dist_min:       float = 1.0
 
         self.param_mg_inner_dist:     float = 3.0
         self.param_mg_inner_width:    float = 0.15

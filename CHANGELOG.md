@@ -1,5 +1,15 @@
 # Changelog
 
+## 15.12.2026
+- New channel **screen_dh** (`SMIF_SCREEN_DH`, on by default; output `<name>.screen_dh.<ext>`): the `screen` calculation used until 14.12.2026 (Mehler–Solmajer distance-dependent dielectric × Debye–Hückel screening, stamped near part + far part on a 1 Å coarse grid, 1 Å clamp), restored unchanged as a separate channel. The Gaussian-sum `screen` stays as it is. Both use the same charges, the same `PARAM_SCREEN_IONIC_STRENGTH` / `TEMPERATURE` / `EPS_SOLVENT` and the same smooth trimming at 3.5 Å.
+- `PARAM_SCREEN_SPLIT_RADIUS` (10.0) and `PARAM_SCREEN_DIST_MIN` (1.0) are back, used by `screen_dh` only. `KernelScreenedCoulomb` is exported again; `ParamsScreenedCoulomb` has `dist_min` again.
+- `screen_dh` accepts `PARAM_SCREEN_IONIC_STRENGTH = 0` (no ionic screening); `screen` still needs it > 0, so set `SMIF_SCREEN = false` for unscreened `screen_dh`.
+- `screen_dh` has two evaluation methods, `SMIF_SCREEN_DH_METHOD`:
+    - `SMOOTH` (default): differentiable (C² in space and in the atom coordinates). Smooth near/far split at 6 Å with a 2 Å blend; the near part is evaluated at the exact atom positions, the far part by FFT on a 1 Å grid with cubic B-spline charge spreading and interpolation (smooth particle-mesh style). R, the blend width and the coarse spacing are constants in the code. Error vs the exact Debye–Hückel sum ≤ 0.09 kT/e at ≥ 3.5 Å from the atoms (1AKX, 1EHZ, 1GID chain A).
+    - `STAMPED`: the previous scheme (stamped near part within `PARAM_SCREEN_SPLIT_RADIUS`, linear interpolation of the far part); not differentiable. `PARAM_SCREEN_SPLIT_RADIUS` is only used by this method.
+- `screen_dh` now uses a constant dielectric (`PARAM_SCREEN_EPS_SOLVENT`, 78.4) instead of the Mehler–Solmajer distance-dependent dielectric: φ(r) = ℓ_B e^{−r/λ_D}/r per unit charge, the same Debye–Hückel potential the Gaussian `screen` is matched to. `screen_dh` values change (weaker near the molecule, e.g. median −2.2 instead of −4.1 kT/e at 3.5–5 Å on 1AKX). The near/far scheme is unchanged.
+
+
 ## 14.12.2026
 - `screen` is now a signed sum of Gaussians over the chemtable charges: `sum_a q_a A exp(-r²/2σ²)`, with σ = Debye length / √2 (5.55 Å at 0.15 M) and A such that one unit charge equals the point-charge Debye–Hückel potential (uniform dielectric `PARAM_SCREEN_EPS_SOLVENT`) at 3.5 Å. It is evaluated exactly over all charges and grid points (no cut-off) and is smooth in space and in the atom coordinates. This replaces the previous kernel (Mehler–Solmajer distance-dependent dielectric × Debye–Hückel, near/far split, 1 Å clamp), so `screen` values change. The charges are unchanged.
 - `PARAM_SCREEN_IONIC_STRENGTH` must now be > 0 (it sets the Gaussian width). `PARAM_SCREEN_SPLIT_RADIUS` and `PARAM_SCREEN_DIST_MIN` are removed: a config file or `-c` option that still sets them now stops with "Unknown configuration". The old kernel `KernelScreenedCoulomb` is no longer part of the package; the Debye and Bjerrum lengths are now methods of `ParamsScreenedCoulomb`, which no longer has `dist_min`.

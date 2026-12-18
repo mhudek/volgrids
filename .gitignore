@@ -16,4 +16,10 @@ volgrids/_vendors/molutils
 
 example-rna+ligand/
 
+### generated output in new-examples (SMIF grids, APBS potentials and PQR files, output folders)
+new-examples/**/*.mrc
+new-examples/**/*.dx
+new-examples/**/*.pqr
+new-examples/**/out*/
+
 .claude/

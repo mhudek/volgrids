@@ -12,10 +12,11 @@ _M_TO_A   = 1e10
 # //////////////////////////////////////////////////////////////////////////////
 @dataclass
 class ParamsScreenedCoulomb:
-    """Parameters of the `screen` SMIF: a 1:1 electrolyte in a uniform dielectric (Debye-Hückel)."""
+    """Parameters of the `screen` and `screen_dh` SMIFs (1:1 electrolyte). `dist_min` is used by `screen_dh` only."""
     ionic_strength: float # mol/L (1:1 electrolyte)
     temperature: float    # K
-    eps_solvent: float    # relative permittivity of the solvent (uniform dielectric)
+    eps_solvent: float    # relative permittivity of the solvent (uniform dielectric, screen and screen_dh)
+    dist_min: float       # Å, screen_dh only: distances below this are clamped (avoids the 1/r singularity)
 
     # --------------------------------------------------------------------------
     def get_bjerrum_length(self) -> float:

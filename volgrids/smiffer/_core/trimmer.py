@@ -49,7 +49,7 @@ class Trimmer:
         M is exactly 0 within (radius - width) of any atom and exactly 1 at least `radius` away from all atoms,
         so every value kept by the hard trimming (at the exact atom positions) is unchanged. M is C2 in x and
         in the atom coordinates (exact positions, no voxel snapping).
-        Only used by pos/neg/screen; the other channels keep the hard trimming of `trim`.
+        Only used by pos/neg/screen/screen_dh; the other channels keep the hard trimming of `trim`.
         The hard masks that are not occupancy (pocket sphere, faraway, rnds, cavities) and the cavity weighting
         are applied exactly as in `trim`. TRIM_OCC_SOFT_WIDTH = 0 falls back to `trim`.
         """
@@ -110,7 +110,7 @@ class Trimmer:
     # --------------------------------------------------------------------------
     @classmethod
     def should_do_trim_large(cls) -> bool:
-        return any((vg.CFG.smif_apbs, vg.CFG.smif_screen))
+        return any((vg.CFG.smif_apbs, vg.CFG.smif_screen, vg.CFG.smif_screen_dh))
 
 
     # --------------------------------------------------------------------------

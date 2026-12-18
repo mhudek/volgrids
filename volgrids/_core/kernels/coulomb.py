@@ -5,14 +5,14 @@ import volgrids as vg
 # //////////////////////////////////////////////////////////////////////////////
 class KernelScreenedCoulomb(vg.Kernel):
     """
-    Electrostatic potential (in kT/e, same units as APBS) of a unit point charge,
-    screened in two ways:
-    - Sigmoidal distance-dependent dielectric (Mehler & Solmajer, 1991), going from ~1-2 near the charge
-      (desolvated, protein-like environment) to `eps_solvent` at long range. This is what AutoDock uses.
-    - Debye-Hückel exponential decay `exp(-r/λ_D)`, with λ_D derived from the ionic strength.
+    Electrostatic potential (in kT/e, same units as APBS) of a unit point charge in a constant (uniform) dielectric
+    `eps_solvent`, with Debye-Hückel exponential decay `exp(-r/λ_D)` (λ_D derived from the ionic strength):
+    phi(r) = l_B,vacuum * exp(-r/λ_D) / (eps_solvent * r).
+    The dielectric is constant since 2026-12-15; before, it was the sigmoidal distance-dependent one of
+    Mehler & Solmajer (1991), see `dielectric`, which is no longer used.
 
     The kernel only holds the NEAR part of the potential: `phi(r) - phi(radius)` for `r < radius`, 0 beyond.
-    The remaining FAR part, `phi(max(r, radius))`, is smooth and is meant to be evaluated separately on a
+    The remaining FAR part, `phi(max(r, radius))`, varies slowly (continuous, with a kink at `radius`) and is meant to be evaluated separately on a
     coarse grid (see `far_potential`), so that near + far gives the full, untruncated potential.
     Distances below `dist_min` are clamped to avoid the 1/r singularity.
     """
@@ -49,7 +49,7 @@ class KernelScreenedCoulomb(vg.Kernel):
         """Potential (kT/e) at distance(s) `r` (Å) from a unit charge."""
         lb_vacuum = cls.get_bjerrum_length_vacuum(params.temperature)
         screening = np.exp(-r / lambda_debye) if np.isfinite(lambda_debye) else 1.0
-        return lb_vacuum * screening / (cls.dielectric(r, params.eps_solvent) * r)
+        return lb_vacuum * screening / (params.eps_solvent * r)
 
 
     # --------------------------------------------------------------------------
@@ -62,7 +62,7 @@ class KernelScreenedCoulomb(vg.Kernel):
     # --------------------------------------------------------------------------
     @classmethod
     def dielectric(cls, r: np.ndarray, eps_solvent: float) -> np.ndarray:
-        """Mehler-Solmajer sigmoidal distance-dependent dielectric."""
+        """Mehler-Solmajer sigmoidal distance-dependent dielectric. Not used since 2026-12-15 (`potential` uses a constant dielectric)."""
         b = eps_solvent - cls._MS_A
         return cls._MS_A + b / (1 + cls._MS_K * np.exp(-cls._MS_LAMBDA * b * r))
 
